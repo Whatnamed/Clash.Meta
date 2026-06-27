@@ -31,6 +31,14 @@ type TrackerInfo struct {
 	ProviderChain C.Chain      `json:"providerChains"`
 	Rule          string       `json:"rule"`
 	RulePayload   string       `json:"rulePayload"`
+	// PushToManager reports whether this tracker contributes to Manager
+	// global totals (uploadTotal/downloadTotal/proxyUploadTotal/proxyDownloadTotal).
+	// Trackers created for internal sub-connections (DNS, dialer-proxy nested
+	// trackers) have pushToManager=false: their TrackerInfo upload/download
+	// still accumulates locally, but they do NOT enter Manager totals.
+	// Consumers that need to attribute traffic consistently with
+	// TotalTraffic(true) must filter by PushToManager == true.
+	PushToManager bool `json:"pushToManager"`
 }
 
 type tcpTracker struct {
@@ -131,6 +139,7 @@ func NewTCPTracker(conn C.Conn, manager *Manager, metadata *C.Metadata, rule C.R
 			Rule:          "",
 			UploadTotal:   atomic.NewInt64(uploadTotal),
 			DownloadTotal: atomic.NewInt64(downloadTotal),
+			PushToManager: pushToManager,
 		},
 		pushToManager: pushToManager,
 	}
@@ -223,6 +232,7 @@ func NewUDPTracker(conn C.PacketConn, manager *Manager, metadata *C.Metadata, ru
 			Rule:          "",
 			UploadTotal:   atomic.NewInt64(uploadTotal),
 			DownloadTotal: atomic.NewInt64(downloadTotal),
+			PushToManager: pushToManager,
 		},
 		pushToManager: pushToManager,
 	}
